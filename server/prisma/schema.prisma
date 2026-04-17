@@ -1,0 +1,74 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = "file:./dev.db"
+}
+
+model Role {
+  id    String @id @default(uuid())
+  name  String @unique // ADMIN, BRANCH_MANAGER, EMPLOYEE, SECRETARY
+  users User[]
+}
+
+model User {
+  id                String    @id @default(uuid())
+  employeeId        String    @unique
+  name              String
+  passwordHash      String
+  roleId            String
+  role              Role      @relation(fields: [roleId], references: [id])
+  
+  // Delegation fields
+  overrideViewAvail Boolean   @default(false)
+  substituteId      String?
+  substitute        User?     @relation("Delegation", fields: [substituteId], references: [id])
+  delegates         User[]    @relation("Delegation")
+  delegationStart   DateTime?
+  delegationEnd     DateTime?
+
+  bookings          Booking[]
+}
+
+model Room {
+  id       String    @id @default(uuid())
+  name     String
+  type     String    // LECTURE or MULTI_PURPOSE
+  isActive Boolean   @default(true)
+  bookings Booking[]
+}
+
+model Booking {
+  id                String   @id @default(uuid())
+  roomId            String
+  room              Room     @relation(fields: [roomId], references: [id])
+  requestedById     String
+  requestedBy       User     @relation(fields: [requestedById], references: [id])
+  
+  status            String   // PENDING, PENDING_ADMIN, PENDING_BRANCH_MANAGER, APPROVED, REJECTED
+  bookingType       String   // FIXED, EXCEPTIONAL, MULTI_PURPOSE_EVENT
+  date              DateTime // Start of the day
+  startTime         String   // E.g., "08:00 AM" or Time string
+  endTime           String
+  
+  rejectionReason   String?
+  
+  // Multi-Purpose Event fields
+  purpose           String?
+  eventManagerName  String?
+  eventManagerTitle String?
+  eventManagerPhone String?
+  techMicQuantity   Int?
+  techNeedsLaptop   Boolean?
+  techNeedsVideo    Boolean?
+
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+}
+
+model SystemSettings {
+  key   String @id
+  value String
+}
